@@ -1133,8 +1133,15 @@
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                if (!overrideConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
+                // 檢查是否為用戶自己的自訂專案（非系統注入的預設專案），若是則直接使用匿名登入避免 custom-token-mismatch
+                const isCustomUserProject = firebaseConfig.projectId === 'cjsta-8218f' || Boolean(overrideConfig);
+                if (!isCustomUserProject && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    try {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } catch (tokenErr) {
+                        console.warn('Custom token 與目前專案不符，改用匿名登入:', tokenErr);
+                        await signInAnonymously(auth);
+                    }
                 } else {
                     await signInAnonymously(auth);
                 }
