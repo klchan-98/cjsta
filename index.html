@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>教師助理假期年假及補鐘（OT）請假登記與後台統計系統</title>
+    <!-- 過濾 Tailwind CDN 在正式環境的預設開發提示訊息 -->
+    <script>
+        (function() {
+            const origWarn = console.warn;
+            console.warn = function(...args) {
+                if (typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com should not be used in production')) return;
+                origWarn.apply(console, args);
+            };
+        })();
+    </script>
     <!-- 載入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 載入 Google Fonts 繁體中文字體 Noto Sans TC 與 Inter -->
