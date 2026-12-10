@@ -1,0 +1,2639 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教師助理假期年假及補鐘（OT）請假登記與後台統計系統</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts 繁體中文字體 Noto Sans TC 與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        school: {
+                            50: '#f0f5fa',
+                            100: '#dce7f3',
+                            200: '#bdd3e9',
+                            300: '#8fb4db',
+                            600: '#2b5b8c',
+                            700: '#214870',
+                            800: '#1a3858',
+                            900: '#142b44',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸樣式，提升桌面與平板操作體驗 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-gradient-to-r from-school-900 via-school-800 to-school-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0 border border-white/20">
+                        <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">教師助理假期年假及補鐘（OT）請假系統</h1>
+                        <p class="text-xs sm:text-sm text-blue-100/90">涵蓋聖誕、農曆新年、復活節及暑假 ｜ 14 日年假額度、連續 7 日大假計算及補鐘統計</p>
+                    </div>
+                </div>
+
+                <!-- 狀態與操作按鈕 -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div id="syncBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 border border-white/20 text-blue-100">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="syncText">正在連線雲端資料庫...</span>
+                    </div>
+                    <button onclick="openCloudBackupModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 text-white hover:bg-emerald-400 active:scale-[0.99] transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                        </svg>
+                        雲端同步與備份
+                    </button>
+                    <button onclick="openHolidayManagerModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-400 text-slate-900 hover:bg-amber-300 active:scale-[0.99] transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        後台假期日子設定
+                    </button>
+                    <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-school-900 hover:bg-blue-50 active:scale-[0.99] transition shadow-sm">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        匯出 Excel 報表
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區塊 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 區塊一：5位教師助理 14天年假紀錄與補鐘 OT 統計總覽 -->
+        <section aria-labelledby="stats-heading">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div>
+                    <h2 id="stats-heading" class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-1.5 h-5 rounded-full bg-school-700 inline-block"></span>
+                        五名教師助理年假（14日額度）、連續7日假期及補鐘（OT）統計
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">即時記錄每人已放年假、補鐘時數，並自動結合星期日及香港紅日計算最長連續放假日數（需至少一次連續 ≥ 7 日）</p>
+                </div>
+                <!-- 統計篩選器 -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm text-xs" id="statsPeriodTabs">
+                    <button type="button" onclick="setStatsPeriod('ALL')" data-period="ALL" class="stats-tab px-2.5 py-1.5 rounded-lg font-semibold bg-school-800 text-white transition">全年總計</button>
+                    <button type="button" onclick="setStatsPeriod('XMAS')" data-period="XMAS" class="stats-tab px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">聖誕</button>
+                    <button type="button" onclick="setStatsPeriod('CNY')" data-period="CNY" class="stats-tab px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">新年</button>
+                    <button type="button" onclick="setStatsPeriod('EASTER')" data-period="EASTER" class="stats-tab px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">復活節</button>
+                    <button type="button" onclick="setStatsPeriod('SUMMER')" data-period="SUMMER" class="stats-tab px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">暑假</button>
+                </div>
+            </div>
+
+            <!-- 5張統計卡片 -->
+            <div id="staffStatsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                <!-- 由 JavaScript 動態渲染 -->
+            </div>
+        </section>
+
+        <!-- 區塊二：左側請假登記表單 + 右側排班總覽與明細管理 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 左側欄（5欄）：前台請假登記表單 -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="bg-slate-50/80 px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-school-100 text-school-700 flex items-center justify-center font-bold">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </span>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">新增請假 / 補鐘登記</h2>
+                            <p class="text-xs text-slate-500">支援跨假期多選日子及 0.5 小時補鐘計算</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="leaveForm" onsubmit="handleFormSubmit(event)" class="p-5 space-y-5">
+                    <!-- 1. 選擇教師助理 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            1. 選擇教師助理 <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-5 gap-2" id="staffSelectorGroup">
+                            <!-- 5位教師助理單選按鈕 -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="staffName" value="白" class="peer sr-only" checked>
+                                <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 peer-checked:bg-school-800 peer-checked:text-white peer-checked:border-school-800 hover:bg-slate-50 transition">白</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="staffName" value="池" class="peer sr-only">
+                                <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 peer-checked:bg-school-800 peer-checked:text-white peer-checked:border-school-800 hover:bg-slate-50 transition">池</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="staffName" value="熙" class="peer sr-only">
+                                <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 peer-checked:bg-school-800 peer-checked:text-white peer-checked:border-school-800 hover:bg-slate-50 transition">熙</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="staffName" value="歐陽" class="peer sr-only">
+                                <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 peer-checked:bg-school-800 peer-checked:text-white peer-checked:border-school-800 hover:bg-slate-50 transition">歐陽</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="staffName" value="洛" class="peer sr-only">
+                                <div class="text-center py-2.5 px-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 peer-checked:bg-school-800 peer-checked:text-white peer-checked:border-school-800 hover:bg-slate-50 transition">洛</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 2. 選擇假期類型 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            2. 假期類型 <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="leaveType" value="AL" class="peer sr-only" checked onchange="toggleLeaveTypeUI('AL')">
+                                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-sm font-semibold text-slate-700 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:border-blue-600 transition">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                                    年假 (Annual Leave)
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="leaveType" value="OT" class="peer sr-only" onchange="toggleLeaveTypeUI('OT')">
+                                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-sm font-semibold text-slate-700 peer-checked:bg-amber-50 peer-checked:text-amber-700 peer-checked:border-amber-600 transition">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    補鐘 (OT)
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 3A. 年假時段選擇（當選擇年假時顯示） -->
+                    <div id="alTimeSlotSection">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">
+                            3. 年假請假時段 <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="timeSlot" value="FULL" class="peer sr-only" checked>
+                                <div class="py-2.5 px-2 rounded-xl border border-slate-200 text-center peer-checked:bg-school-50 peer-checked:text-school-800 peer-checked:border-school-600 transition">
+                                    <div class="text-sm font-bold">全日</div>
+                                    <div class="text-[11px] text-slate-500">計 1 日</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="timeSlot" value="AM" class="peer sr-only">
+                                <div class="py-2.5 px-2 rounded-xl border border-slate-200 text-center peer-checked:bg-school-50 peer-checked:text-school-800 peer-checked:border-school-600 transition">
+                                    <div class="text-sm font-bold">上午</div>
+                                    <div class="text-[11px] text-slate-500">計 0.5 日</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="timeSlot" value="PM" class="peer sr-only">
+                                <div class="py-2.5 px-2 rounded-xl border border-slate-200 text-center peer-checked:bg-school-50 peer-checked:text-school-800 peer-checked:border-school-600 transition">
+                                    <div class="text-sm font-bold">下午</div>
+                                    <div class="text-[11px] text-slate-500">計 0.5 日</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 3B. 補鐘 OT 時數與參考時段選擇（當選擇補鐘 OT 時顯示，以 0.5 小時起跳） -->
+                    <div id="otHoursSection" class="hidden space-y-3 bg-amber-50/60 p-3.5 rounded-xl border border-amber-200/80">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="otHoursInput" class="block text-sm font-semibold text-amber-900">
+                                    3. 每日補鐘 OT 時數（0.5 小時起跳） <span class="text-rose-500">*</span>
+                                </label>
+                                <span class="text-[11px] font-medium text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">單位：小時</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="otHoursInput" min="0.5" max="24" step="0.5" value="1" oninput="updateSelectedDateSummary()" class="w-28 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none">
+                                <span class="text-sm font-semibold text-slate-700">小時 / 日</span>
+                            </div>
+                            <!-- 快速時數按鈕 -->
+                            <div class="flex flex-wrap gap-1.5 mt-2">
+                                <button type="button" onclick="setQuickOtHours(0.5)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 transition">0.5 小時</button>
+                                <button type="button" onclick="setQuickOtHours(1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 transition">1 小時</button>
+                                <button type="button" onclick="setQuickOtHours(1.5)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 transition">1.5 小時</button>
+                                <button type="button" onclick="setQuickOtHours(2)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 transition">2 小時</button>
+                                <button type="button" onclick="setQuickOtHours(4)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 transition">4 小時</button>
+                                <button type="button" onclick="setQuickOtHours(8)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 transition">8 小時</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-amber-900 mb-1.5">補鐘參考時段（方便排班顯示）</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="otTimeSlot" value="AM" class="peer sr-only" checked>
+                                    <div class="py-1.5 px-2 rounded-lg border border-amber-200 bg-white text-center text-xs font-semibold text-slate-700 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">上午時段</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="otTimeSlot" value="PM" class="peer sr-only">
+                                    <div class="py-1.5 px-2 rounded-lg border border-amber-200 bg-white text-center text-xs font-semibold text-slate-700 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">下午時段</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="otTimeSlot" value="FULL" class="peer sr-only">
+                                    <div class="py-1.5 px-2 rounded-lg border border-amber-200 bg-white text-center text-xs font-semibold text-slate-700 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">全日 / 彈性</div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. 選擇假期時段與日期（多選） -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-semibold text-slate-700">
+                                4. 選擇請假日子（可多選） <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="openHolidayManagerModal(currentFormPeriod)" class="text-xs font-semibold text-amber-700 hover:text-amber-800 hover:underline flex items-center gap-0.5">
+                                    + 調整日子
+                                </button>
+                                <span class="text-slate-300">|</span>
+                                <button type="button" onclick="selectAllDatesInCurrentTab()" class="text-xs font-semibold text-school-700 hover:underline">全選本欄</button>
+                                <span class="text-slate-300">|</span>
+                                <button type="button" onclick="clearAllDates()" class="text-xs text-slate-500 hover:text-slate-700 hover:underline">全部清除</button>
+                            </div>
+                        </div>
+
+                        <!-- 假期時段分頁 -->
+                        <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl mb-2.5 text-xs font-semibold" id="formPeriodTabs">
+                            <button type="button" onclick="setFormPeriod('XMAS')" data-period="XMAS" class="form-tab py-1.5 px-1 rounded-lg bg-white text-school-800 shadow-sm transition text-center">聖誕</button>
+                            <button type="button" onclick="setFormPeriod('CNY')" data-period="CNY" class="form-tab py-1.5 px-1 rounded-lg text-slate-600 hover:text-slate-900 transition text-center">農曆新年</button>
+                            <button type="button" onclick="setFormPeriod('EASTER')" data-period="EASTER" class="form-tab py-1.5 px-1 rounded-lg text-slate-600 hover:text-slate-900 transition text-center">復活節</button>
+                            <button type="button" onclick="setFormPeriod('SUMMER')" data-period="SUMMER" class="form-tab py-1.5 px-1 rounded-lg text-slate-600 hover:text-slate-900 transition text-center">暑假</button>
+                        </div>
+
+                        <div id="dateCheckboxGrid" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+                            <!-- 由 JavaScript 動態渲染當前分頁日期 -->
+                        </div>
+                        <p id="selectedDateSummary" class="text-xs text-slate-500 mt-2">已選擇 0 個日子</p>
+                    </div>
+
+                    <!-- 5. 備註說明（選填） -->
+                    <div>
+                        <label for="remarkInput" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            5. 備註（選填）
+                        </label>
+                        <input type="text" id="remarkInput" placeholder="例如：10/15 學校開放日補鐘、外遊等..." class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-school-600 focus:ring-2 focus:ring-school-600/20 outline-none transition">
+                    </div>
+
+                    <!-- 送出按鈕 -->
+                    <button type="submit" id="submitBtn" class="w-full py-3 px-4 rounded-xl bg-school-800 hover:bg-school-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        儲存請假 / 補鐘紀錄
+                    </button>
+                </form>
+            </section>
+
+            <!-- 右側欄（7欄）：每日當值排班總覽表 + 請假明細紀錄 -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- 右側上方：每日當值與請假排班矩陣 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-school-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                每日當值與請假總覽表
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">點擊格子內的請假標籤可直接修改；可切換不同假期時段檢視</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="openHolidayManagerModal(currentMatrixPeriod)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                                調整放假日期
+                            </button>
+                            <div class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs" id="matrixPeriodTabs">
+                                <button type="button" onclick="setMatrixPeriod('XMAS')" data-period="XMAS" class="matrix-tab px-2.5 py-1 rounded-lg font-semibold bg-white text-school-800 shadow-sm transition">聖誕</button>
+                                <button type="button" onclick="setMatrixPeriod('CNY')" data-period="CNY" class="matrix-tab px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition">新年</button>
+                                <button type="button" onclick="setMatrixPeriod('EASTER')" data-period="EASTER" class="matrix-tab px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition">復活節</button>
+                                <button type="button" onclick="setMatrixPeriod('SUMMER')" data-period="SUMMER" class="matrix-tab px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition">暑假</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-96 overflow-y-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 z-10 bg-slate-50 shadow-2xs">
+                                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-600">
+                                    <th class="py-3 px-3.5 whitespace-nowrap">日期</th>
+                                    <th class="py-3 px-2 text-center">白</th>
+                                    <th class="py-3 px-2 text-center">池</th>
+                                    <th class="py-3 px-2 text-center">熙</th>
+                                    <th class="py-3 px-2 text-center">歐陽</th>
+                                    <th class="py-3 px-2 text-center">洛</th>
+                                    <th class="py-3 px-3 text-center whitespace-nowrap">當值人數</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matrixTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <!-- 由 JavaScript 動態渲染 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 右側下方：後台請假與補鐘明細管理 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-school-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                                後台請假及補鐘明細管理
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">支援依假期、助理或類型篩選及編輯刪除</p>
+                        </div>
+
+                        <!-- 篩選條件 -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filterPeriod" onchange="renderRecordsList()" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-school-600">
+                                <option value="ALL">所有假期</option>
+                                <option value="XMAS">聖誕假期</option>
+                                <option value="CNY">農曆新年</option>
+                                <option value="EASTER">復活節假期</option>
+                                <option value="SUMMER">暑假</option>
+                            </select>
+                            <select id="filterStaff" onchange="renderRecordsList()" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-school-600">
+                                <option value="ALL">所有助理</option>
+                                <option value="白">白</option>
+                                <option value="池">池</option>
+                                <option value="熙">熙</option>
+                                <option value="歐陽">歐陽</option>
+                                <option value="洛">洛</option>
+                            </select>
+                            <select id="filterType" onchange="renderRecordsList()" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-school-600">
+                                <option value="ALL">全部類型</option>
+                                <option value="AL">年假</option>
+                                <option value="OT">補鐘 (OT)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="recordsListContainer" class="divide-y divide-slate-100 max-h-96 overflow-y-auto custom-scrollbar">
+                        <!-- 由 JavaScript 動態渲染明細列表 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <span>學校行政管理系統 ｜ 教師助理年假（14日額度）及補鐘（OT）統計</span>
+            <span>支援雲端即時同步儲存、0.5 小時補鐘計算與自訂假期日子設定</span>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- 雲端資料庫狀態、資料上傳與 JSON 備份還原視窗 -->
+    <!-- ========================================== -->
+    <div id="cloudBackupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+            <div class="bg-emerald-800 px-5 py-4 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                        </svg>
+                        雲端數據儲存與同步中心
+                    </h3>
+                    <p class="text-xs text-emerald-100 mt-0.5">即時保存所有請假紀錄、14日年假結算及自訂假期設定</p>
+                </div>
+                <button onclick="closeCloudBackupModal()" class="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <!-- 連線狀態資訊卡片 -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">雲端資料庫連線狀態</span>
+                        <span id="modalCloudStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                            檢測中...
+                        </span>
+                    </div>
+                    <div class="text-xs text-slate-600 space-y-1 pt-1 border-t border-slate-200/70">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">已儲存請假／補鐘總筆數：</span>
+                            <span id="modalRecordCount" class="font-bold text-slate-800">0 筆</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500 shrink-0">雲端識別帳號 ID：</span>
+                            <span id="modalUserIdText" class="font-mono text-[11px] text-slate-700 break-all text-right">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 手動立即上傳同步至雲端 -->
+                <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 space-y-2">
+                    <h4 class="text-sm font-bold text-blue-900">1. 立即同步上傳數據至雲端</h4>
+                    <p class="text-xs text-blue-800/90 leading-relaxed">
+                        系統每次新增、修改或刪除均會自動寫入雲端。點擊下方按鈕可強制將所有紀錄及自訂假期日曆一併同步上傳至 Firebase 雲端資料庫。
+                    </p>
+                    <button type="button" onclick="forceSyncAllToCloud()" id="forceUploadBtn" class="w-full py-2.5 px-4 rounded-xl bg-school-800 hover:bg-school-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 shadow-xs">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        立即上傳並同步所有數據至雲端
+                    </button>
+                </div>
+
+                <!-- 自訂 Firebase 專案設定與 GitHub Pages 部署匯出 -->
+                <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-bold text-indigo-950 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                            </svg>
+                            2. 連結自訂 Firebase 專案 &amp; GitHub 部署
+                        </h4>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">GitHub Pages 適用</span>
+                    </div>
+                    <p class="text-xs text-indigo-900/85 leading-relaxed">
+                        若您要將此系統放上 <strong>GitHub Pages</strong> 並連接自己的 <strong>Firebase 資料庫</strong>，請貼上您的 Firebase Config JSON（包含 <code>apiKey</code>、<code>projectId</code> 等），按「儲存並連線」，再下載 <code>index.html</code> 上傳至 GitHub 即可：
+                    </p>
+                    <textarea id="customFirebaseConfigInput" rows="4" placeholder='{"apiKey": "AIzaSy...", "authDomain": "your-app.firebaseapp.com", "projectId": "your-app", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full rounded-xl border border-indigo-200 bg-white p-2.5 font-mono text-[11px] text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"></textarea>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" onclick="applyCustomFirebaseConfig()" class="py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            套用並連線此 Firebase
+                        </button>
+                        <button type="button" onclick="exportStandaloneHtmlForGitHub()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs">
+                            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            匯出 GitHub 部署版 (index.html)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 完整系統備份檔匯出與還原 -->
+                <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-2.5">
+                    <h4 class="text-sm font-bold text-amber-900">3. 完整數據備份檔（下載 / 匯入還原）</h4>
+                    <p class="text-xs text-amber-800/90 leading-relaxed">
+                        可隨時下載完整系統備份檔（.json）存於 GitHub 或學校伺服器；更換裝置時只需匯入備份檔即可自動上傳並還原所有數據。
+                    </p>
+                    <button type="button" onclick="forceSyncAllToCloud()" id="forceUploadBtn" class="w-full py-2.5 px-4 rounded-xl bg-school-800 hover:bg-school-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 shadow-xs">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        立即上傳並同步所有數據至雲端
+                    </button>
+                </div>
+
+                <!-- 完整系統備份檔匯出與還原 -->
+                <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-2.5">
+                    <h4 class="text-sm font-bold text-amber-900">2. 完整數據備份檔（下載 / 匯入還原）</h4>
+                    <p class="text-xs text-amber-800/90 leading-relaxed">
+                        可隨時下載完整系統備份檔（.json）存於學校伺服器或 Google Drive；更換電腦時只需匯入備份檔即可自動上傳並還原所有數據。
+                    </p>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" onclick="downloadJsonBackup()" class="py-2 px-3 rounded-xl bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            下載系統備份檔
+                        </button>
+                        <label class="cursor-pointer py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 text-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                            匯入並上傳還原
+                            <input type="file" id="jsonRestoreInput" accept=".json" onchange="handleJsonRestoreUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button type="button" onclick="closeCloudBackupModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 後台假期日子管理視窗（新增 / 刪除 / 重置可請假日期） -->
+    <!-- ========================================== -->
+    <div id="holidayManagerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-800 px-5 py-4 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-bold text-base flex items-center gap-2">
+                        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        後台假期日子設定管理
+                    </h3>
+                    <p class="text-xs text-slate-300 mt-0.5">自訂調整各假期的可請假日期，儲存後即時套用至登記表單及排班總覽</p>
+                </div>
+                <button onclick="closeHolidayManagerModal()" class="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 假期分類分頁 -->
+            <div class="px-5 pt-4 bg-slate-50 border-b border-slate-200 shrink-0">
+                <div class="grid grid-cols-4 gap-1.5 pb-3" id="managerPeriodTabs">
+                    <button type="button" onclick="setManagerPeriod('XMAS')" data-period="XMAS" class="manager-tab py-2 px-2 rounded-xl text-xs font-bold bg-school-800 text-white shadow-xs transition text-center">聖誕假期</button>
+                    <button type="button" onclick="setManagerPeriod('CNY')" data-period="CNY" class="manager-tab py-2 px-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition text-center">農曆新年</button>
+                    <button type="button" onclick="setManagerPeriod('EASTER')" data-period="EASTER" class="manager-tab py-2 px-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition text-center">復活節假期</button>
+                    <button type="button" onclick="setManagerPeriod('SUMMER')" data-period="SUMMER" class="manager-tab py-2 px-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition text-center">暑假</button>
+                </div>
+            </div>
+
+            <!-- 新增日期表單區 -->
+            <div class="p-5 border-b border-slate-100 bg-white shrink-0 space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="flex-1">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">選擇新增日期</label>
+                        <input type="date" id="newHolidayDateInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-school-600 focus:ring-2 focus:ring-school-600/20 outline-none">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">節日／備註標籤（選填）</label>
+                        <input type="text" id="newHolidayTagInput" placeholder="例如：學校補假、平安夜" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-school-600 focus:ring-2 focus:ring-school-600/20 outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="button" onclick="addCustomHolidayDate()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-school-800 hover:bg-school-700 text-white text-sm font-semibold transition flex items-center justify-center gap-1.5 shadow-xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            新增日子
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                    <span id="managerPeriodCountText">目前共有 0 個可請假日子</span>
+                    <button type="button" onclick="confirmResetHolidayDates()" class="text-rose-600 hover:text-rose-700 font-semibold hover:underline">
+                        還原此假期預設日期
+                    </button>
+                </div>
+            </div>
+
+            <!-- 已設定日期列表 -->
+            <div class="p-5 overflow-y-auto custom-scrollbar flex-1 bg-slate-50/50">
+                <div id="managerDatesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 由 JS 動態渲染 -->
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
+                <span class="text-xs text-slate-500">所有日期變更會自動儲存並同步</span>
+                <button type="button" onclick="closeHolidayManagerModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition">
+                    完成並關閉
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 單筆紀錄編輯互動視窗 (Modal) -->
+    <!-- ========================================== -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-school-800 px-5 py-4 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">修改請假 / 補鐘紀錄</h3>
+                <button onclick="closeEditModal()" class="text-blue-200 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="editForm" onsubmit="handleEditSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="editRecordId">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">教師助理與日期</label>
+                    <div id="editHeaderInfo" class="p-3 rounded-xl bg-slate-100 text-sm font-bold text-slate-800"></div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">假期類型</label>
+                    <select id="editLeaveType" onchange="toggleEditTypeUI(this.value)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium focus:border-school-600 outline-none">
+                        <option value="AL">年假 (Annual Leave)</option>
+                        <option value="OT">補鐘 (OT)</option>
+                    </select>
+                </div>
+
+                <!-- 編輯年假時段 -->
+                <div id="editAlSection">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">年假請假時段</label>
+                    <select id="editTimeSlot" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium focus:border-school-600 outline-none">
+                        <option value="FULL">全日 (計 1 日)</option>
+                        <option value="AM">上午 (計 0.5 日)</option>
+                        <option value="PM">下午 (計 0.5 日)</option>
+                    </select>
+                </div>
+
+                <!-- 編輯補鐘 OT 時數 -->
+                <div id="editOtSection" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">補鐘 OT 時數（0.5 小時起跳）</label>
+                        <input type="number" id="editOtHours" min="0.5" max="24" step="0.5" value="1" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold focus:border-school-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">補鐘參考時段</label>
+                        <select id="editOtTimeSlot" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium focus:border-school-600 outline-none">
+                            <option value="AM">上午時段</option>
+                            <option value="PM">下午時段</option>
+                            <option value="FULL">全日 / 彈性</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">備註</label>
+                    <input type="text" id="editRemark" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-school-600 outline-none">
+                </div>
+
+                <div class="flex items-center justify-between pt-2 gap-3">
+                    <button type="button" onclick="confirmDeleteFromModal()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-sm font-semibold transition">
+                        刪除此紀錄
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeEditModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition">
+                            取消
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-school-800 hover:bg-school-700 text-white text-sm font-semibold transition">
+                            儲存變更
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 自訂確認對話框 (取代 window.confirm) -->
+    <!-- ========================================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="confirmTitle" class="font-bold text-slate-800 text-base">確認操作</h3>
+                    <p id="confirmMessage" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition">取消</button>
+                <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-school-800 hover:bg-school-700 text-white text-xs sm:text-sm font-semibold transition">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 懸浮訊息提示框 (Toast Notification) -->
+    <!-- ========================================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- Firebase SDK 與應用程式核心邏輯 -->
+    <!-- ========================================== -->
+    <script id="embedded-firebase-config" type="application/json">{"apiKey":"AIzaSyDTHtWbNkZQEMs2XHk1SbSCwnNRVOmB3os","authDomain":"cjsta-8218f.firebaseapp.com","projectId":"cjsta-8218f","storageBucket":"cjsta-8218f.firebasestorage.app","messagingSenderId":"940921491867","appId":"1:940921491867:web:76c70e2b4bf8fd8730d13e","measurementId":"G-E9EPCY1TBX"}</script>
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. 系統常數與四大假期日曆（支援後台自訂調整）
+        // ==========================================
+        const STAFF_LIST = ['白', '池', '熙', '歐陽', '洛'];
+        const ANNUAL_LEAVE_QUOTA = 14; // 每位教師助理全年年假總額度（14天）
+        const REQUIRED_CONSECUTIVE_DAYS = 7; // 規定其中一次假期需連續放不少於 7 日（含星期日及公眾假期）
+
+        // 2026-2027 年香港公眾假期（紅日）日曆對照表（用於自動連假計算）
+        const HK_PUBLIC_HOLIDAYS = {
+            '2026-12-25': '聖誕節',
+            '2026-12-26': '聖誕節後第一個周日',
+            '2027-01-01': '一月一日',
+            '2027-02-06': '農曆年初一',
+            '2027-02-08': '農曆年初三',
+            '2027-02-09': '農曆年初四',
+            '2027-03-26': '耶穌受難節',
+            '2027-03-27': '耶穌受難節翌日',
+            '2027-03-29': '復活節星期一',
+            '2027-04-05': '清明節',
+            '2027-05-01': '勞動節',
+            '2027-05-13': '佛誕',
+            '2027-06-09': '端午節',
+            '2027-07-01': '香港特區成立紀念日',
+            '2027-09-16': '中秋節翌日',
+            '2027-10-01': '國慶日',
+            '2027-10-08': '重陽節'
+        };
+
+        const WEEKDAY_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        const PERIOD_INFO = {
+            XMAS: { key: 'XMAS', name: '聖誕假期', shortName: '聖誕', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
+            CNY: { key: 'CNY', name: '農曆新年', shortName: '新年', badgeClass: 'bg-red-50 text-red-700 border-red-200' },
+            EASTER: { key: 'EASTER', name: '復活節假期', shortName: '復活節', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            SUMMER: { key: 'SUMMER', name: '暑假', shortName: '暑假', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200' }
+        };
+
+        // 預設固定日期列表
+        const DEFAULT_BASE_PERIODS = [
+            {
+                period: 'XMAS',
+                dates: [
+                    { date: '2026-12-24', tag: '平安夜' },
+                    { date: '2026-12-28', tag: '' },
+                    { date: '2026-12-29', tag: '' },
+                    { date: '2026-12-30', tag: '' },
+                    { date: '2026-12-31', tag: '除夕' },
+                    { date: '2027-01-02', tag: '' },
+                    { date: '2027-01-04', tag: '' },
+                    { date: '2027-01-05', tag: '' }
+                ]
+            },
+            {
+                period: 'CNY',
+                dates: [
+                    { date: '2027-02-02', tag: '' },
+                    { date: '2027-02-03', tag: '' },
+                    { date: '2027-02-04', tag: '' },
+                    { date: '2027-02-05', tag: '年廿九' },
+                    { date: '2027-02-10', tag: '年初五' },
+                    { date: '2027-02-11', tag: '年初六' },
+                    { date: '2027-02-12', tag: '年初七' },
+                    { date: '2027-02-13', tag: '年初八' }
+                ]
+            },
+            {
+                period: 'EASTER',
+                dates: [
+                    { date: '2027-03-24', tag: '' },
+                    { date: '2027-03-25', tag: '' },
+                    { date: '2027-03-30', tag: '' },
+                    { date: '2027-03-31', tag: '' },
+                    { date: '2027-04-01', tag: '' },
+                    { date: '2027-04-02', tag: '' },
+                    { date: '2027-04-03', tag: '' },
+                    { date: '2027-04-06', tag: '' }
+                ]
+            }
+        ];
+
+        // 動態生成暑假 2027-07-19 至 2027-08-31（自動排除星期日及香港公眾假期）
+        function generateDefaultSummerDates() {
+            const result = [];
+            const start = new Date(2027, 6, 19); // 2027-07-19
+            const end = new Date(2027, 7, 31);   // 2027-08-31
+
+            for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                const dayOfWeek = d.getDay();
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                const iso = `${yyyy}-${mm}-${dd}`;
+
+                if (dayOfWeek === 0 || Boolean(HK_PUBLIC_HOLIDAYS[iso])) continue;
+                result.push({ date: iso, tag: '' });
+            }
+            return result;
+        }
+
+        // 取得指定假期的預設日期清單
+        function getDefaultDatesForPeriod(periodKey) {
+            if (periodKey === 'SUMMER') {
+                return generateDefaultSummerDates();
+            }
+            const found = DEFAULT_BASE_PERIODS.find(p => p.period === periodKey);
+            return found ? found.dates.map(item => ({ ...item })) : [];
+        }
+
+        // 建立單一日期完整顯示物件
+        function buildDateMetaObject(periodKey, dateStr, tag = '') {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            const weekdayIdx = dt.getDay();
+            return {
+                period: periodKey,
+                periodName: PERIOD_INFO[periodKey]?.name || '自訂假期',
+                date: dateStr,
+                label: `${y}年${m}月${d}日`,
+                shortLabel: `${m}/${d}`,
+                weekday: WEEKDAY_NAMES[weekdayIdx],
+                isSaturday: weekdayIdx === 6,
+                tag: tag || ''
+            };
+        }
+
+        // 動態儲存的自訂日期設定（key -> [{date, tag}]）
+        let customHolidayConfig = {
+            XMAS: getDefaultDatesForPeriod('XMAS'),
+            CNY: getDefaultDatesForPeriod('CNY'),
+            EASTER: getDefaultDatesForPeriod('EASTER'),
+            SUMMER: getDefaultDatesForPeriod('SUMMER')
+        };
+
+        let HOLIDAY_DATES = [];
+        let DATE_LOOKUP = {};
+        let DATES_BY_PERIOD = { XMAS: [], CNY: [], EASTER: [], SUMMER: [] };
+
+        // 重新建構全局假期日曆索引
+        function rebuildHolidayCalendar() {
+            const allList = [];
+            const lookup = {};
+            const byPeriod = { XMAS: [], CNY: [], EASTER: [], SUMMER: [] };
+
+            ['XMAS', 'CNY', 'EASTER', 'SUMMER'].forEach(periodKey => {
+                const rawList = Array.isArray(customHolidayConfig[periodKey])
+                    ? customHolidayConfig[periodKey]
+                    : getDefaultDatesForPeriod(periodKey);
+
+                const sortedUnique = [];
+                const seen = new Set();
+                rawList
+                    .slice()
+                    .sort((a, b) => a.date.localeCompare(b.date))
+                    .forEach(item => {
+                        if (!item || !item.date || seen.has(item.date)) return;
+                        seen.add(item.date);
+                        const meta = buildDateMetaObject(periodKey, item.date, item.tag);
+                        sortedUnique.push(meta);
+                        allList.push(meta);
+                        lookup[item.date] = meta;
+                    });
+
+                byPeriod[periodKey] = sortedUnique;
+            });
+
+            HOLIDAY_DATES = allList;
+            DATE_LOOKUP = lookup;
+            DATES_BY_PERIOD = byPeriod;
+        }
+
+        rebuildHolidayCalendar();
+
+        // ==========================================
+        // 1B. 連續放假不少於 7 日計算引擎（結合請假 + 星期日 + 香港紅日）
+        // ==========================================
+        function formatIsoDateLocal(dt) {
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatShortMonthDay(iso) {
+            const parts = iso.split('-');
+            return parts.length === 3 ? `${Number(parts[1])}/${Number(parts[2])}` : iso;
+        }
+
+        /**
+         * 計算指定教師助理在各假期時段及全年最長的連續放假天數（包含全日請假/全日OT、星期日及香港公眾假期）
+         */
+        function calculateConsecutiveLeaveStats(staffName) {
+            const personRecords = leaveRecords.filter(r => r.staffName === staffName);
+
+            // 建立該員工「全日放假」日期集合（全日年假，或同日上下午皆有請假，或全日補鐘 OT）
+            const dateSlotsMap = {};
+            personRecords.forEach(r => {
+                if (!dateSlotsMap[r.date]) dateSlotsMap[r.date] = [];
+                dateSlotsMap[r.date].push(r);
+            });
+
+            const fullOffDates = new Set();
+            Object.entries(dateSlotsMap).forEach(([dateStr, recs]) => {
+                const hasFull = recs.some(r => r.timeSlot === 'FULL');
+                const hasAM = recs.some(r => r.timeSlot === 'AM');
+                const hasPM = recs.some(r => r.timeSlot === 'PM');
+                const totalOtHrs = recs
+                    .filter(r => r.leaveType === 'OT')
+                    .reduce((sum, r) => sum + (r.otHours !== undefined ? Number(r.otHours) : Number(r.days || 0) * 8), 0);
+
+                if (hasFull || (hasAM && hasPM) || totalOtHrs >= 7.5) {
+                    fullOffDates.add(dateStr);
+                }
+            });
+
+            // 檢查單一日期是否為該員工的完整休息日（請假 / 星期日 / 公眾假期）
+            const getDayRestReason = (iso, dt) => {
+                if (fullOffDates.has(iso)) return 'LEAVE';
+                if (HK_PUBLIC_HOLIDAYS[iso]) return 'PUBLIC_HOLIDAY';
+                if (dt.getDay() === 0) return 'SUNDAY';
+                return null;
+            };
+
+            // 掃描 2026-12-20 至 2027-09-05 期間所有連續休息區段
+            const streaks = [];
+            const scanStart = new Date(2026, 11, 20);
+            const scanEnd = new Date(2027, 8, 5);
+            let currentRun = [];
+
+            for (let d = new Date(scanStart); d <= scanEnd; d.setDate(d.getDate() + 1)) {
+                const iso = formatIsoDateLocal(d);
+                const reason = getDayRestReason(iso, d);
+                if (reason) {
+                    currentRun.push({ date: iso, reason, holidayName: HK_PUBLIC_HOLIDAYS[iso] || '' });
+                } else {
+                    if (currentRun.length > 0) {
+                        streaks.push(currentRun);
+                        currentRun = [];
+                    }
+                }
+            }
+            if (currentRun.length > 0) streaks.push(currentRun);
+
+            // 過濾出至少包含 1 日「員工本人請假」的連續區段（避免純粹農曆年紅日+週日被誤算為員工請假連假）
+            const validStreaks = streaks
+                .filter(run => run.some(day => day.reason === 'LEAVE'))
+                .map(run => {
+                    const leaveDaysCount = run.filter(day => day.reason === 'LEAVE').length;
+                    const redDaysCount = run.length - leaveDaysCount;
+                    const startIso = run[0].date;
+                    const endIso = run[run.length - 1].date;
+
+                    // 判斷此連假屬於哪個假期時段
+                    let periodKey = 'CUSTOM';
+                    for (const item of run) {
+                        if (DATE_LOOKUP[item.date]) {
+                            periodKey = DATE_LOOKUP[item.date].period;
+                            break;
+                        }
+                    }
+
+                    return {
+                        totalDays: run.length,
+                        leaveDaysCount,
+                        redDaysCount,
+                        startDate: startIso,
+                        endDate: endIso,
+                        rangeLabel: `${formatShortMonthDay(startIso)}–${formatShortMonthDay(endIso)}`,
+                        period: periodKey,
+                        periodShortName: PERIOD_INFO[periodKey]?.shortName || '假期',
+                        isQualified: run.length >= REQUIRED_CONSECUTIVE_DAYS
+                    };
+                })
+                .sort((a, b) => b.totalDays - a.totalDays);
+
+            const maxStreak = validStreaks[0] || null;
+            const qualifiedStreaks = validStreaks.filter(s => s.isQualified);
+
+            return {
+                hasMetRequirement: qualifiedStreaks.length > 0,
+                maxStreak,
+                qualifiedStreaks,
+                allStreaks: validStreaks
+            };
+        }
+
+        // 狀態變數
+        let leaveRecords = [];
+        let currentUser = null;
+        let db = null;
+        let auth = null;
+        let isCloudConnected = false;
+        let activeFirebaseConfigObj = null;
+
+        // 當前各區塊選擇的假期分頁
+        let currentFormPeriod = 'XMAS';
+        let currentMatrixPeriod = 'XMAS';
+        let currentStatsPeriod = 'ALL';
+        let currentManagerPeriod = 'XMAS';
+        let selectedDatesSet = new Set();
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'school-ta-leave-system';
+
+        // ==========================================
+        // 2. 初始化雲端資料庫與即時資料監聽
+        // ==========================================
+        function updateSyncStatus(state, text) {
+            const dot = document.getElementById('syncDot');
+            const label = document.getElementById('syncText');
+            if (!dot || !label) return;
+            label.textContent = text;
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                state === 'connected' ? 'bg-emerald-400' :
+                state === 'error' ? 'bg-rose-400' : 'bg-amber-400 animate-pulse'
+            );
+            updateCloudModalUI();
+        }
+
+        function updateCloudModalUI() {
+            const badge = document.getElementById('modalCloudStatusBadge');
+            const countEl = document.getElementById('modalRecordCount');
+            const uidEl = document.getElementById('modalUserIdText');
+            const configInputEl = document.getElementById('customFirebaseConfigInput');
+            if (!badge || !countEl || !uidEl) return;
+
+            countEl.textContent = `${leaveRecords.length} 筆`;
+            if (isCloudConnected && currentUser) {
+                const projName = activeFirebaseConfigObj?.projectId ? ` [${activeFirebaseConfigObj.projectId}]` : '';
+                badge.textContent = `已連線 Firebase 雲端${projName}（即時自動儲存）`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+                uidEl.textContent = currentUser.uid;
+            } else {
+                badge.textContent = '尚未連線 Firebase（請在下方貼上您的 Firebase Config）';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+                uidEl.textContent = '未登入雲端節點';
+            }
+
+            if (configInputEl && activeFirebaseConfigObj && !configInputEl.value.trim()) {
+                configInputEl.value = JSON.stringify(activeFirebaseConfigObj, null, 2);
+            }
+        }
+
+        function resolveFirebaseConfig() {
+            // 1. 優先讀取內嵌於 GitHub 部署檔案的設定
+            try {
+                const embeddedEl = document.getElementById('embedded-firebase-config');
+                if (embeddedEl && embeddedEl.textContent.trim() && embeddedEl.textContent.trim() !== 'null') {
+                    const parsed = JSON.parse(embeddedEl.textContent.trim());
+                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+                }
+            } catch (e) {
+                console.warn('讀取內嵌 Firebase 設定失敗:', e);
+            }
+
+            // 2. 其次讀取執行環境注入的設定
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                return typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+            }
+
+            return null;
+        }
+
+        async function initFirebase(overrideConfig = null) {
+            try {
+                const firebaseConfig = overrideConfig || resolveFirebaseConfig();
+                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                    isCloudConnected = false;
+                    updateSyncStatus('error', '未設定 Firebase（請按「雲端同步與備份」貼上設定）');
+                    renderAll();
+                    return;
+                }
+
+                // 若已有舊的 Firebase App 實例，先清除再重新初始化
+                const existingApps = getApps();
+                for (const existingApp of existingApps) {
+                    await deleteApp(existingApp);
+                }
+
+                activeFirebaseConfigObj = firebaseConfig;
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (!overrideConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) {
+                    throw new Error('Firebase 匿名登入驗證未完成');
+                }
+
+                isCloudConnected = true;
+                updateSyncStatus('connected', `Firebase 已連線 (${firebaseConfig.projectId || '雲端儲存中'})`);
+                subscribeToHolidayConfig();
+                subscribeToLeaveRecords();
+            } catch (err) {
+                console.error('Firebase 初始化失敗:', err);
+                isCloudConnected = false;
+                updateSyncStatus('error', 'Firebase 連線失敗（請檢查 Config 或 Anonymous 登入權限）');
+                renderAll();
+            }
+        }
+
+        function getLeaveCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'ta_holiday_leaves');
+        }
+
+        function getHolidayConfigDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'ta_system_settings', 'holiday_dates');
+        }
+
+        // 監聽雲端自訂假期日子設定
+        function subscribeToHolidayConfig() {
+            if (!db || !currentUser) return;
+            onSnapshot(
+                getHolidayConfigDocRef(),
+                (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data && data.periods) {
+                            customHolidayConfig = {
+                                XMAS: Array.isArray(data.periods.XMAS) ? data.periods.XMAS : getDefaultDatesForPeriod('XMAS'),
+                                CNY: Array.isArray(data.periods.CNY) ? data.periods.CNY : getDefaultDatesForPeriod('CNY'),
+                                EASTER: Array.isArray(data.periods.EASTER) ? data.periods.EASTER : getDefaultDatesForPeriod('EASTER'),
+                                SUMMER: Array.isArray(data.periods.SUMMER) ? data.periods.SUMMER : getDefaultDatesForPeriod('SUMMER')
+                            };
+                            rebuildHolidayCalendar();
+                            renderAll();
+                            if (!document.getElementById('holidayManagerModal').classList.contains('hidden')) {
+                                renderManagerDatesList();
+                            }
+                        }
+                    }
+                },
+                (err) => {
+                    console.warn('讀取雲端假期日子設定失敗:', err);
+                }
+            );
+        }
+
+        // 儲存自訂假期日子設定至雲端
+        async function persistHolidayConfig() {
+            rebuildHolidayCalendar();
+            renderAll();
+            if (!document.getElementById('holidayManagerModal').classList.contains('hidden')) {
+                renderManagerDatesList();
+            }
+
+            if (!isCloudConnected || !db || !currentUser) {
+                showToast('目前未連線雲端，設定僅暫存於目前畫面', 'error');
+                return;
+            }
+
+            try {
+                await setDoc(getHolidayConfigDocRef(), {
+                    periods: customHolidayConfig,
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: currentUser.uid
+                });
+            } catch (err) {
+                console.error('儲存假期日期至雲端失敗:', err);
+                showToast('儲存假期設定至雲端失敗，請稍後再試', 'error');
+            }
+        }
+
+        function subscribeToLeaveRecords() {
+            if (!db || !currentUser) return;
+            onSnapshot(
+                getLeaveCollectionRef(),
+                (snapshot) => {
+                    const items = [];
+                    snapshot.forEach((docSnap) => {
+                        items.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    leaveRecords = items;
+                    updateCloudModalUI();
+                    renderAll();
+                },
+                (error) => {
+                    console.error('讀取請假資料發生錯誤:', error);
+                    updateSyncStatus('error', '雲端資料同步異常');
+                    showToast('讀取雲端資料時發生錯誤，請檢查連線', 'error');
+                }
+            );
+        }
+
+        // ==========================================
+        // 2B. 雲端同步上傳、自訂 Firebase 設定與 GitHub 部署匯出
+        // ==========================================
+        function parseFlexibleFirebaseConfig(rawText) {
+            const trimmed = rawText.trim();
+            if (!trimmed) return null;
+            // 支援直接貼上 JSON 或貼上整段 const firebaseConfig = { ... }; 程式碼
+            const braceStart = trimmed.indexOf('{');
+            const braceEnd = trimmed.lastIndexOf('}');
+            if (braceStart === -1 || braceEnd === -1 || braceEnd <= braceStart) {
+                throw new Error('找不到有效的設定大括號 { ... }');
+            }
+            const objText = trimmed.slice(braceStart, braceEnd + 1);
+            // 將無引號的 JS Key（例如 apiKey: "..."）轉為標準 JSON Key
+            const normalizedJson = objText
+                .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+                .replace(/'/g, '"')
+                .replace(/,\s*}/g, '}');
+            const parsed = JSON.parse(normalizedJson);
+            if (!parsed.apiKey || !parsed.projectId) {
+                throw new Error('設定中缺少必要的 apiKey 或 projectId');
+            }
+            return parsed;
+        }
+
+        async function applyCustomFirebaseConfig() {
+            const inputEl = document.getElementById('customFirebaseConfigInput');
+            try {
+                const parsedConfig = parseFlexibleFirebaseConfig(inputEl.value);
+                if (!parsedConfig) {
+                    showToast('請先貼上您的 Firebase Config 設定內容', 'error');
+                    return;
+                }
+                updateSyncStatus('connecting', '正在連線至您的 Firebase 專案...');
+                await initFirebase(parsedConfig);
+                if (isCloudConnected) {
+                    showToast(`成功連線至 Firebase 專案：${parsedConfig.projectId}！`);
+                } else {
+                    showToast('連線失敗，請確認 Firebase Console 已開啟「匿名登入 (Anonymous)」及 Firestore 資料庫', 'error');
+                }
+            } catch (err) {
+                console.error('解析 Firebase Config 失敗:', err);
+                showToast(`設定格式錯誤：${err.message}`, 'error');
+            }
+        }
+
+        function exportStandaloneHtmlForGitHub() {
+            let configToEmbed = activeFirebaseConfigObj;
+            const inputEl = document.getElementById('customFirebaseConfigInput');
+            if (inputEl && inputEl.value.trim()) {
+                try {
+                    configToEmbed = parseFlexibleFirebaseConfig(inputEl.value);
+                } catch (err) {
+                    showToast(`請先修正 Firebase Config 格式再匯出：${err.message}`, 'error');
+                    return;
+                }
+            }
+
+            if (!configToEmbed || !configToEmbed.apiKey) {
+                showToast('請先在上方貼上您的 Firebase Config 設定，再匯出 GitHub 部署檔', 'error');
+                return;
+            }
+
+            // 複製目前整份網頁 DOM 並將 Firebase 設定內嵌進去，產生可直接上傳 GitHub Pages 的 index.html
+            const docClone = document.documentElement.cloneNode(true);
+            const embeddedScript = docClone.querySelector('#embedded-firebase-config');
+            if (embeddedScript) {
+                embeddedScript.textContent = JSON.stringify(configToEmbed);
+            }
+            // 清空複製 DOM 中暫存的 textarea 與 modal 狀態，確保新開啟頁面乾淨
+            const clonedTextarea = docClone.querySelector('#customFirebaseConfigInput');
+            if (clonedTextarea) clonedTextarea.textContent = '';
+            const clonedBackupModal = docClone.querySelector('#cloudBackupModal');
+            if (clonedBackupModal) {
+                clonedBackupModal.classList.add('hidden');
+                clonedBackupModal.classList.remove('flex');
+            }
+
+            const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'index.html');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('已匯出 GitHub Pages 專用 index.html（已內嵌您的 Firebase 設定）！');
+        }
+
+        function openCloudBackupModal() {
+            updateCloudModalUI();
+            const modal = document.getElementById('cloudBackupModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCloudBackupModal() {
+            const modal = document.getElementById('cloudBackupModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function forceSyncAllToCloud() {
+            if (!isCloudConnected || !db || !currentUser) {
+                showToast('雲端資料庫尚未連線，請先確認網絡或重新整理頁面', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('forceUploadBtn');
+            btn.disabled = true;
+            btn.classList.add('opacity-70');
+
+            try {
+                // 1. 上傳自訂假期日子設定
+                await setDoc(getHolidayConfigDocRef(), {
+                    periods: customHolidayConfig,
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: currentUser.uid
+                });
+
+                // 2. 將記憶體中的每一筆請假／補鐘紀錄寫入或更新至雲端
+                const colRef = getLeaveCollectionRef();
+                for (const rec of leaveRecords) {
+                    const payload = {
+                        staffName: rec.staffName,
+                        leaveType: rec.leaveType,
+                        timeSlot: rec.timeSlot || 'FULL',
+                        days: Number(rec.days || 0),
+                        otHours: Number(rec.otHours || 0),
+                        period: rec.period || DATE_LOOKUP[rec.date]?.period || 'CUSTOM',
+                        date: rec.date,
+                        remark: rec.remark || '',
+                        updatedAt: new Date().toISOString(),
+                        updatedBy: currentUser.uid
+                    };
+                    if (rec.id && !rec.id.startsWith('temp_')) {
+                        await setDoc(doc(colRef, rec.id), payload, { merge: true });
+                    } else {
+                        await addDoc(colRef, {
+                            ...payload,
+                            createdAt: rec.createdAt || new Date().toISOString(),
+                            createdBy: currentUser.uid
+                        });
+                    }
+                }
+
+                showToast(`已成功將所有假期設定及 ${leaveRecords.length} 筆紀錄上傳至雲端！`);
+            } catch (err) {
+                console.error('上傳至雲端失敗:', err);
+                showToast('上傳雲端時發生錯誤，請稍後重試', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70');
+            }
+        }
+
+        function downloadJsonBackup() {
+            const backupPayload = {
+                system: 'TA_HOLIDAY_LEAVE_SYSTEM',
+                exportedAt: new Date().toISOString(),
+                holidayConfig: customHolidayConfig,
+                leaveRecords: leaveRecords
+            };
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const todayStr = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.setAttribute('download', `教師助理請假系統雲端備份_${todayStr}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('已下載完整系統備份檔 (.json)');
+        }
+
+        function handleJsonRestoreUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.leaveRecords)) {
+                        showToast('備份檔格式不正確，無法匯入', 'error');
+                        return;
+                    }
+
+                    openConfirmDialog(
+                        '確認匯入並上傳備份數據',
+                        `備份檔內含 ${parsed.leaveRecords.length} 筆請假／補鐘紀錄。確定要匯入並同步上傳至雲端嗎？（相同日期與時段的紀錄將會更新）`,
+                        async () => {
+                            if (parsed.holidayConfig) {
+                                customHolidayConfig = {
+                                    XMAS: parsed.holidayConfig.XMAS || getDefaultDatesForPeriod('XMAS'),
+                                    CNY: parsed.holidayConfig.CNY || getDefaultDatesForPeriod('CNY'),
+                                    EASTER: parsed.holidayConfig.EASTER || getDefaultDatesForPeriod('EASTER'),
+                                    SUMMER: parsed.holidayConfig.SUMMER || getDefaultDatesForPeriod('SUMMER')
+                                };
+                                rebuildHolidayCalendar();
+                            }
+
+                            if (isCloudConnected && db && currentUser) {
+                                await setDoc(getHolidayConfigDocRef(), {
+                                    periods: customHolidayConfig,
+                                    updatedAt: new Date().toISOString(),
+                                    updatedBy: currentUser.uid
+                                });
+                                const colRef = getLeaveCollectionRef();
+                                for (const rec of parsed.leaveRecords) {
+                                    const cleanData = {
+                                        staffName: rec.staffName,
+                                        leaveType: rec.leaveType,
+                                        timeSlot: rec.timeSlot || 'FULL',
+                                        days: Number(rec.days || 0),
+                                        otHours: Number(rec.otHours || 0),
+                                        period: rec.period || DATE_LOOKUP[rec.date]?.period || 'CUSTOM',
+                                        date: rec.date,
+                                        remark: rec.remark || '',
+                                        createdAt: rec.createdAt || new Date().toISOString(),
+                                        createdBy: currentUser.uid
+                                    };
+                                    if (rec.id && !rec.id.startsWith('temp_')) {
+                                        await setDoc(doc(colRef, rec.id), cleanData, { merge: true });
+                                    } else {
+                                        await addDoc(colRef, cleanData);
+                                    }
+                                }
+                                showToast(`已成功匯入並上傳 ${parsed.leaveRecords.length} 筆紀錄至雲端！`);
+                            } else {
+                                leaveRecords = parsed.leaveRecords;
+                                renderAll();
+                                showToast(`已匯入 ${parsed.leaveRecords.length} 筆紀錄（目前未連線雲端）`);
+                            }
+                        }
+                    );
+                } catch (err) {
+                    console.error('解析備份檔失敗:', err);
+                    showToast('讀取備份檔失敗，請確認檔案未損毀', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // 3. UI 切換與表單控制邏輯
+        // ==========================================
+        function toggleLeaveTypeUI(type) {
+            const alSec = document.getElementById('alTimeSlotSection');
+            const otSec = document.getElementById('otHoursSection');
+            if (type === 'OT') {
+                alSec.classList.add('hidden');
+                otSec.classList.remove('hidden');
+            } else {
+                otSec.classList.add('hidden');
+                alSec.classList.remove('hidden');
+            }
+            updateSelectedDateSummary();
+        }
+
+        function setQuickOtHours(hours) {
+            const input = document.getElementById('otHoursInput');
+            input.value = hours;
+            updateSelectedDateSummary();
+        }
+
+        function setFormPeriod(period) {
+            currentFormPeriod = period;
+            document.querySelectorAll('.form-tab').forEach(btn => {
+                if (btn.dataset.period === period) {
+                    btn.className = 'form-tab py-1.5 px-1 rounded-lg bg-white text-school-800 shadow-sm transition text-center';
+                } else {
+                    btn.className = 'form-tab py-1.5 px-1 rounded-lg text-slate-600 hover:text-slate-900 transition text-center';
+                }
+            });
+            renderDateCheckboxes();
+        }
+
+        function setMatrixPeriod(period) {
+            currentMatrixPeriod = period;
+            document.querySelectorAll('.matrix-tab').forEach(btn => {
+                if (btn.dataset.period === period) {
+                    btn.className = 'matrix-tab px-2.5 py-1 rounded-lg font-semibold bg-white text-school-800 shadow-sm transition';
+                } else {
+                    btn.className = 'matrix-tab px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition';
+                }
+            });
+            renderMatrixTable();
+        }
+
+        function setStatsPeriod(period) {
+            currentStatsPeriod = period;
+            document.querySelectorAll('.stats-tab').forEach(btn => {
+                if (btn.dataset.period === period) {
+                    btn.className = 'stats-tab px-2.5 py-1.5 rounded-lg font-semibold bg-school-800 text-white transition';
+                } else {
+                    btn.className = 'stats-tab px-2.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition';
+                }
+            });
+            renderStatsCards();
+        }
+
+        function toggleDateSelection(dateStr, isChecked) {
+            if (isChecked) {
+                selectedDatesSet.add(dateStr);
+            } else {
+                selectedDatesSet.delete(dateStr);
+            }
+            renderDateCheckboxes();
+        }
+
+        function selectAllDatesInCurrentTab() {
+            const datesInTab = DATES_BY_PERIOD[currentFormPeriod] || [];
+            datesInTab.forEach(d => selectedDatesSet.add(d.date));
+            renderDateCheckboxes();
+        }
+
+        function clearAllDates() {
+            selectedDatesSet.clear();
+            renderDateCheckboxes();
+        }
+
+        function updateSelectedDateSummary() {
+            const count = selectedDatesSet.size;
+            const leaveType = document.querySelector('input[name="leaveType"]:checked')?.value || 'AL';
+            const summaryEl = document.getElementById('selectedDateSummary');
+
+            if (count === 0) {
+                summaryEl.textContent = '已選擇 0 個日子';
+                summaryEl.className = 'text-xs text-slate-500 mt-2';
+                return;
+            }
+
+            if (leaveType === 'OT') {
+                const hrsPerDay = parseFloat(document.getElementById('otHoursInput').value) || 0;
+                const totalHrs = +(count * hrsPerDay).toFixed(1);
+                summaryEl.textContent = `已跨分頁選擇 ${count} 個日子（每日 ${hrsPerDay} 小時，合共 ${totalHrs} 小時補鐘）`;
+                summaryEl.className = 'text-xs font-semibold text-amber-700 mt-2';
+            } else {
+                const slot = document.querySelector('input[name="timeSlot"]:checked')?.value || 'FULL';
+                const dayUnit = slot === 'FULL' ? 1 : 0.5;
+                const totalDays = +(count * dayUnit).toFixed(1);
+                summaryEl.textContent = `已跨分頁選擇 ${count} 個日子（合共 ${totalDays} 日年假）`;
+                summaryEl.className = 'text-xs font-semibold text-school-700 mt-2';
+            }
+        }
+
+        // ==========================================
+        // 4. 新增與儲存請假紀錄（含重複檢查與覆蓋確認）
+        // ==========================================
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const staffName = document.querySelector('input[name="staffName"]:checked')?.value;
+            const leaveType = document.querySelector('input[name="leaveType"]:checked')?.value;
+            const remark = document.getElementById('remarkInput').value.trim();
+            const chosenDates = Array.from(selectedDatesSet).sort();
+
+            if (!staffName || !leaveType) {
+                showToast('請選擇教師助理及假期類型', 'error');
+                return;
+            }
+
+            if (chosenDates.length === 0) {
+                showToast('請至少勾選一個請假日子', 'error');
+                return;
+            }
+
+            let timeSlot = 'FULL';
+            let days = 0;
+            let otHours = 0;
+
+            if (leaveType === 'AL') {
+                timeSlot = document.querySelector('input[name="timeSlot"]:checked')?.value || 'FULL';
+                days = timeSlot === 'FULL' ? 1 : 0.5;
+            } else {
+                otHours = parseFloat(document.getElementById('otHoursInput').value);
+                if (isNaN(otHours) || otHours < 0.5 || Math.round(otHours * 2) !== otHours * 2) {
+                    showToast('補鐘 OT 時數必須以 0.5 小時為單位（例如 0.5、1、1.5）', 'error');
+                    return;
+                }
+                timeSlot = document.querySelector('input[name="otTimeSlot"]:checked')?.value || 'AM';
+                days = 0;
+            }
+
+            // 檢查是否存在同人、同日、同類型或同時段衝突
+            const conflicts = [];
+            chosenDates.forEach(dateStr => {
+                const existing = leaveRecords.filter(r => r.staffName === staffName && r.date === dateStr);
+                existing.forEach(rec => {
+                    const isSameSlot = rec.timeSlot === timeSlot || rec.timeSlot === 'FULL' || timeSlot === 'FULL';
+                    if (isSameSlot) {
+                        conflicts.push(rec);
+                    }
+                });
+            });
+
+            if (conflicts.length > 0) {
+                const conflictDatesText = [...new Set(conflicts.map(c => DATE_LOOKUP[c.date]?.label || c.date))].join('、');
+                openConfirmDialog(
+                    '發現重複或時段重疊紀錄',
+                    `${staffName} 在「${conflictDatesText}」已有請假／補鐘紀錄。是否要覆蓋更新為最新設定？`,
+                    async () => {
+                        await executeSaveRecords(staffName, leaveType, timeSlot, days, otHours, chosenDates, remark, conflicts);
+                    }
+                );
+                return;
+            }
+
+            await executeSaveRecords(staffName, leaveType, timeSlot, days, otHours, chosenDates, remark, []);
+        }
+
+        async function executeSaveRecords(staffName, leaveType, timeSlot, days, otHours, chosenDates, remark, recordsToReplace) {
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.classList.add('opacity-70', 'cursor-not-allowed');
+
+            try {
+                if (!isCloudConnected || !db || !currentUser) {
+                    const replaceIds = new Set(recordsToReplace.map(r => r.id));
+                    leaveRecords = leaveRecords.filter(r => !replaceIds.has(r.id));
+
+                    chosenDates.forEach(dateStr => {
+                        const dateMeta = DATE_LOOKUP[dateStr];
+                        leaveRecords.push({
+                            id: 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                            staffName,
+                            leaveType,
+                            timeSlot,
+                            days,
+                            otHours,
+                            period: dateMeta ? dateMeta.period : 'CUSTOM',
+                            date: dateStr,
+                            remark,
+                            createdAt: new Date().toISOString()
+                        });
+                    });
+
+                    renderAll();
+                    showToast(`已暫存紀錄（提醒：目前未連線雲端資料庫）`, 'error');
+                } else {
+                    const colRef = getLeaveCollectionRef();
+
+                    for (const oldRec of recordsToReplace) {
+                        await deleteDoc(doc(colRef, oldRec.id));
+                    }
+
+                    for (const dateStr of chosenDates) {
+                        const dateMeta = DATE_LOOKUP[dateStr];
+                        await addDoc(colRef, {
+                            staffName,
+                            leaveType,
+                            timeSlot,
+                            days,
+                            otHours,
+                            period: dateMeta ? dateMeta.period : 'CUSTOM',
+                            date: dateStr,
+                            remark,
+                            createdAt: new Date().toISOString(),
+                            createdBy: currentUser.uid
+                        });
+                    }
+
+                    const unitDesc = leaveType === 'AL' ? `${chosenDates.length} 個日子年假` : `${chosenDates.length} 個日子補鐘 OT`;
+                    showToast(`已成功上傳並儲存「${staffName}」的 ${unitDesc}至雲端`);
+                }
+
+                selectedDatesSet.clear();
+                document.getElementById('remarkInput').value = '';
+                renderDateCheckboxes();
+            } catch (err) {
+                console.error('儲存紀錄至雲端失敗:', err);
+                showToast('上傳雲端失敗，請檢查網絡後重試', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        // ==========================================
+        // 5. 畫面渲染核心函式
+        // ==========================================
+        function renderAll() {
+            renderStatsCards();
+            renderDateCheckboxes();
+            renderMatrixTable();
+            renderRecordsList();
+        }
+
+        // 5.1 渲染 5 位教師助理統計卡片（清晰顯示 14 天年假已放日期、已放日數、剩餘額度 與 補鐘 OT 小時）
+        function renderStatsCards() {
+            const grid = document.getElementById('staffStatsGrid');
+            const targetDates = currentStatsPeriod === 'ALL'
+                ? HOLIDAY_DATES
+                : (DATES_BY_PERIOD[currentStatsPeriod] || []);
+            const totalWorkDays = targetDates.length;
+
+            grid.innerHTML = STAFF_LIST.map(name => {
+                // 全年所有紀錄（用於計算 14 天年假總額度消耗與剩餘）
+                const allYearRecords = leaveRecords.filter(r => r.staffName === name);
+                const allYearAlRecords = allYearRecords
+                    .filter(r => r.leaveType === 'AL')
+                    .sort((a, b) => a.date.localeCompare(b.date));
+
+                const totalYearAlDays = allYearAlRecords
+                    .reduce((sum, r) => sum + Number(r.days || 0), 0);
+                const remainingAlDays = ANNUAL_LEAVE_QUOTA - totalYearAlDays;
+
+                // 當前選定檢視分頁的紀錄
+                const personRecords = allYearRecords.filter(r => {
+                    if (currentStatsPeriod !== 'ALL') {
+                        const rPeriod = r.period || DATE_LOOKUP[r.date]?.period;
+                        if (rPeriod !== currentStatsPeriod) return false;
+                    }
+                    return true;
+                });
+
+                // 當前分頁的年假紀錄與日數
+                const periodAlRecords = personRecords
+                    .filter(r => r.leaveType === 'AL')
+                    .sort((a, b) => a.date.localeCompare(b.date));
+                const alDays = periodAlRecords
+                    .reduce((sum, r) => sum + Number(r.days || 0), 0);
+
+                // 統計補鐘 OT（小時，支援舊資料兼容換算）
+                const otHours = personRecords
+                    .filter(r => r.leaveType === 'OT')
+                    .reduce((sum, r) => {
+                        const hrs = r.otHours !== undefined ? Number(r.otHours) : (Number(r.days || 0) * 8);
+                        return sum + hrs;
+                    }, 0);
+
+                // 計算有請假紀錄覆蓋的日數（用於估算當值日數）
+                const uniqueLeaveDates = new Set(personRecords.map(r => r.date)).size;
+                const dutyDays = Math.max(0, totalWorkDays - uniqueLeaveDates);
+
+                const formatNum = (n) => Number.isInteger(n) ? n : n.toFixed(1);
+                const alDisplay = formatNum(alDays);
+                const totalYearAlDisplay = formatNum(totalYearAlDays);
+                const remainingAlDisplay = formatNum(remainingAlDays);
+                const otDisplay = formatNum(otHours);
+
+                const quotaPct = Math.min(100, Math.max(0, (totalYearAlDays / ANNUAL_LEAVE_QUOTA) * 100));
+                const isOverQuota = remainingAlDays < 0;
+                const isLowQuota = remainingAlDays >= 0 && remainingAlDays <= 2;
+
+                const barColor = isOverQuota ? 'bg-rose-500' : (isLowQuota ? 'bg-amber-500' : 'bg-blue-600');
+                const remainBadgeClass = isOverQuota
+                    ? 'text-rose-700 bg-rose-100 border-rose-200'
+                    : (isLowQuota ? 'text-amber-800 bg-amber-100 border-amber-200' : 'text-emerald-700 bg-emerald-100 border-emerald-200');
+
+                // 產生已放年假日期小標籤
+                const displayAlList = currentStatsPeriod === 'ALL' ? allYearAlRecords : periodAlRecords;
+                const alDateChipsHtml = displayAlList.length > 0
+                    ? `<div class="pt-1.5 mt-1.5 border-t border-blue-200/60">
+                        <div class="text-[10px] font-semibold text-blue-800 mb-1">已放年假日期紀錄：</div>
+                        <div class="flex flex-wrap gap-1 max-h-16 overflow-y-auto custom-scrollbar pr-0.5">
+                            ${displayAlList.map(rec => {
+                                const parts = rec.date.split('-');
+                                const shortD = parts.length === 3 ? `${Number(parts[1])}/${Number(parts[2])}` : rec.date;
+                                const slotMark = rec.timeSlot === 'AM' ? '(上)' : (rec.timeSlot === 'PM' ? '(下)' : '');
+                                return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-white text-blue-800 border border-blue-200 text-[10px] font-medium">${shortD}${slotMark}</span>`;
+                            }).join('')}
+                        </div>
+                    </div>`
+                    : `<div class="pt-1 mt-1 border-t border-blue-200/50 text-[10px] text-blue-600/80">暫未有年假紀錄</div>`;
+
+                // 計算連續放假不少於 7 日（含星期日及香港紅日）狀態
+                const streakStats = calculateConsecutiveLeaveStats(name);
+                const bestStreak = streakStats.maxStreak;
+                let streakBoxHtml = '';
+
+                if (streakStats.hasMetRequirement && bestStreak) {
+                    streakBoxHtml = `
+                        <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-emerald-900 font-bold flex items-center gap-1 text-[11px]">
+                                    <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    連續 ≥7日假期：已達標
+                                </span>
+                                <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[10px] font-bold">
+                                    連放 ${bestStreak.totalDays} 日
+                                </span>
+                            </div>
+                            <div class="text-[11px] text-emerald-800 leading-snug">
+                                <span class="font-semibold">${bestStreak.periodShortName} (${bestStreak.rangeLabel})</span>：請假 ${bestStreak.leaveDaysCount} 日 + 紅日/週日 ${bestStreak.redDaysCount} 日
+                            </div>
+                        </div>
+                    `;
+                } else if (bestStreak) {
+                    const needMore = REQUIRED_CONSECUTIVE_DAYS - bestStreak.totalDays;
+                    streakBoxHtml = `
+                        <div class="bg-rose-50/90 border border-rose-200 rounded-xl p-2.5 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-rose-900 font-bold flex items-center gap-1 text-[11px]">
+                                    <svg class="w-3.5 h-3.5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M12 3a9 9 0 100 18 9 9 0 000-18z" />
+                                    </svg>
+                                    連續 ≥7日假期：未達標
+                                </span>
+                                <span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold">
+                                    目前最長 ${bestStreak.totalDays} 日
+                                </span>
+                            </div>
+                            <div class="text-[11px] text-rose-800 leading-snug">
+                                最長為 <span class="font-semibold">${bestStreak.periodShortName} (${bestStreak.rangeLabel})</span>，尚欠 <span class="font-bold underline">${needMore} 日</span> 連續假期
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    streakBoxHtml = `
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-700 font-bold text-[11px]">連續 ≥7日假期：未安排</span>
+                                <span class="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">0 / 7 日</span>
+                            </div>
+                            <div class="text-[10px] text-slate-500">需於其中一次假期連放不少於 7 日（含週日及紅日）</div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-school-300 transition flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-9 h-9 rounded-xl bg-school-100 text-school-800 font-bold flex items-center justify-center text-sm">
+                                        ${name.slice(0, 1)}
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-base leading-tight">${name}</h3>
+                                        <span class="text-[11px] text-slate-400">全天當值 ${dutyDays} / ${totalWorkDays} 日</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                    ${personRecords.length} 筆
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5 pt-2 border-t border-slate-100 text-xs">
+                            <!-- 連續放假不少於 7 日（含星期日及公眾假期）狀態提示 -->
+                            ${streakBoxHtml}
+
+                            <!-- 全年 14 天年假額度進度與已放日期紀錄 -->
+                            <div class="bg-blue-50/80 border border-blue-100 rounded-xl p-2.5 space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-blue-900 font-bold flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>年假額度 (${ANNUAL_LEAVE_QUOTA}日)
+                                    </span>
+                                    <span class="px-1.5 py-0.5 rounded-md border text-[11px] font-bold ${remainBadgeClass}">
+                                        ${isOverQuota ? `超額 ${formatNum(Math.abs(remainingAlDays))} 日` : `剩餘 ${remainingAlDisplay} 日`}
+                                    </span>
+                                </div>
+                                <div class="flex items-baseline justify-between">
+                                    <span class="text-[11px] text-blue-700">
+                                        ${currentStatsPeriod === 'ALL' ? '已放總日數' : `本時段已放 ${alDisplay} 日`}
+                                    </span>
+                                    <span class="font-extrabold text-blue-950 text-sm">
+                                        ${totalYearAlDisplay} <span class="text-xs font-medium text-blue-700">/ ${ANNUAL_LEAVE_QUOTA} 日</span>
+                                    </span>
+                                </div>
+                                <div class="w-full bg-blue-200/70 rounded-full h-1.5 overflow-hidden">
+                                    <div class="${barColor} h-1.5 rounded-full transition-all duration-300" style="width: ${quotaPct}%"></div>
+                                </div>
+                                ${alDateChipsHtml}
+                            </div>
+
+                            <!-- 補鐘 OT 累計 -->
+                            <div class="bg-amber-50/80 border border-amber-100 rounded-xl px-3 py-2 flex items-center justify-between">
+                                <span class="text-amber-800 font-semibold flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>補鐘 OT 累計
+                                </span>
+                                <span class="font-extrabold text-amber-900 text-sm">${otDisplay} <span class="text-xs font-medium">小時</span></span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 5.2 渲染左側表單當前分頁的日期核取方塊
+        function renderDateCheckboxes() {
+            const container = document.getElementById('dateCheckboxGrid');
+            const targetDates = DATES_BY_PERIOD[currentFormPeriod] || [];
+
+            if (targetDates.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-2 py-6 px-3 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        此假期分頁暫無設定可請假日子，請點擊上方「+ 調整日子」新增
+                    </div>
+                `;
+                updateSelectedDateSummary();
+                return;
+            }
+
+            container.innerHTML = targetDates.map(item => {
+                const isChecked = selectedDatesSet.has(item.date);
+                const checkedClass = isChecked
+                    ? 'bg-school-50 border-school-600 text-school-900 ring-1 ring-school-600'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50';
+
+                return `
+                    <label class="cursor-pointer select-none flex items-center gap-2.5 p-2.5 rounded-xl border text-xs transition ${checkedClass}">
+                        <input type="checkbox" value="${item.date}" ${isChecked ? 'checked' : ''} onchange="toggleDateSelection('${item.date}', this.checked)" class="w-4 h-4 rounded text-school-700 focus:ring-school-600 border-slate-300">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold truncate">${item.label}</div>
+                            <div class="text-[11px] text-slate-500 flex items-center gap-1">
+                                <span>${item.weekday}</span>
+                                ${item.tag ? `<span class="px-1 py-0.2 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[10px]">${item.tag}</span>` : ''}
+                            </div>
+                        </div>
+                    </label>
+                `;
+            }).join('');
+
+            updateSelectedDateSummary();
+        }
+
+        // 5.3 渲染右側每日當值與請假排班矩陣表（於非上課日/紅日/星期日自動穿插提示列，方便規劃連續7日大假）
+        function renderMatrixTable() {
+            const tbody = document.getElementById('matrixTableBody');
+            const targetDates = DATES_BY_PERIOD[currentMatrixPeriod] || [];
+
+            if (targetDates.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-400">
+                            <p class="mb-2">此假期時段暫無設定任何放假日子</p>
+                            <button type="button" onclick="openHolidayManagerModal('${currentMatrixPeriod}')" class="px-3.5 py-1.5 rounded-xl bg-school-800 text-white text-xs font-semibold hover:bg-school-700 transition">
+                                前往後台新增日期
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // 建立包含中間星期日與公眾假期的完整連續日曆序列（供排班對照連假）
+            const timelineItems = [];
+            for (let i = 0; i < targetDates.length; i++) {
+                const curr = targetDates[i];
+                if (i > 0) {
+                    const prev = targetDates[i - 1];
+                    const [py, pm, pd] = prev.date.split('-').map(Number);
+                    const [cy, cm, cd] = curr.date.split('-').map(Number);
+                    const prevDt = new Date(py, pm - 1, pd);
+                    const currDt = new Date(cy, cm - 1, cd);
+                    const diffDays = Math.round((currDt - prevDt) / (1000 * 60 * 60 * 24));
+
+                    // 若兩天之間相隔 1~4 日，顯示中間的星期日或香港紅日，方便直觀計算連續 7 天大假
+                    if (diffDays > 1 && diffDays <= 5) {
+                        for (let step = 1; step < diffDays; step++) {
+                            const gapDt = new Date(py, pm - 1, pd + step);
+                            const gapIso = formatIsoDateLocal(gapDt);
+                            const gapHoliday = HK_PUBLIC_HOLIDAYS[gapIso];
+                            const isSun = gapDt.getDay() === 0;
+                            if (gapHoliday || isSun) {
+                                timelineItems.push({
+                                    isRestGap: true,
+                                    date: gapIso,
+                                    label: `${gapDt.getFullYear()}年${gapDt.getMonth() + 1}月${gapDt.getDate()}日`,
+                                    weekday: WEEKDAY_NAMES[gapDt.getDay()],
+                                    reasonLabel: gapHoliday ? `公眾假期（${gapHoliday}）` : '星期日（例假）'
+                                });
+                            }
+                        }
+                    }
+                }
+                timelineItems.push({ isRestGap: false, dateObj: curr });
+            }
+
+            tbody.innerHTML = timelineItems.map(entry => {
+                if (entry.isRestGap) {
+                    return `
+                        <tr class="bg-rose-50/45 text-rose-800/90">
+                            <td class="px-3.5 py-1.5 whitespace-nowrap">
+                                <div class="font-semibold text-xs text-rose-700">${entry.label}</div>
+                                <div class="text-[10px] text-rose-600">${entry.weekday} · ${entry.reasonLabel}</div>
+                            </td>
+                            <td colspan="6" class="px-3 py-1.5 text-center text-[11px] font-medium text-rose-700 bg-rose-50/60 border-l border-rose-100">
+                                全體休假（計入連續 7 日大假日數）
+                            </td>
+                        </tr>
+                    `;
+                }
+
+                const dateObj = entry.dateObj;
+                const dayRecords = leaveRecords.filter(r => r.date === dateObj.date);
+                const offStaffSet = new Set(dayRecords.map(r => r.staffName));
+                const onDutyCount = STAFF_LIST.length - offStaffSet.size;
+
+                const cells = STAFF_LIST.map(staff => {
+                    const staffRecs = dayRecords.filter(r => r.staffName === staff);
+                    if (staffRecs.length === 0) {
+                        return `
+                            <td class="px-2 py-2.5 text-center border-l border-slate-100">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                                    當值
+                                </span>
+                            </td>
+                        `;
+                    }
+
+                    const badges = staffRecs.map(rec => {
+                        const isAL = rec.leaveType === 'AL';
+                        const badgeColor = isAL
+                            ? 'bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200'
+                            : 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200';
+
+                        let shortText = '';
+                        if (isAL) {
+                            const slotLabel = rec.timeSlot === 'FULL' ? '全日' : (rec.timeSlot === 'AM' ? '上午' : '下午');
+                            shortText = `年假(${slotLabel})`;
+                        } else {
+                            const hrs = rec.otHours !== undefined ? rec.otHours : (Number(rec.days || 0) * 8);
+                            shortText = `OT ${hrs}h`;
+                        }
+
+                        return `
+                            <button type="button" onclick="openEditModal('${rec.id}')" title="點擊修改此紀錄" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border transition cursor-pointer ${badgeColor}">
+                                ${shortText}
+                            </button>
+                        `;
+                    }).join('<br>');
+
+                    return `<td class="px-2 py-2.5 text-center border-l border-slate-100 space-y-1">${badges}</td>`;
+                }).join('');
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition">
+                        <td class="px-3.5 py-2.5 whitespace-nowrap">
+                            <div class="font-bold text-slate-800 text-xs sm:text-sm">${dateObj.label}</div>
+                            <div class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                                <span>${dateObj.weekday}</span>
+                                ${dateObj.tag ? `<span class="px-1.5 py-0.2 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[10px]">${dateObj.tag}</span>` : ''}
+                            </div>
+                        </td>
+                        ${cells}
+                        <td class="px-3 py-2.5 text-center border-l border-slate-100 whitespace-nowrap">
+                            <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-bold ${onDutyCount <= 2 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}">
+                                ${onDutyCount} 人當值
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 5.4 渲染後台請假與補鐘明細列表
+        function renderRecordsList() {
+            const container = document.getElementById('recordsListContainer');
+            const filterPeriod = document.getElementById('filterPeriod').value;
+            const filterStaff = document.getElementById('filterStaff').value;
+            const filterType = document.getElementById('filterType').value;
+
+            const filtered = leaveRecords
+                .filter(rec => {
+                    const rPeriod = rec.period || DATE_LOOKUP[rec.date]?.period;
+                    if (filterPeriod !== 'ALL' && rPeriod !== filterPeriod) return false;
+                    if (filterStaff !== 'ALL' && rec.staffName !== filterStaff) return false;
+                    if (filterType !== 'ALL' && rec.leaveType !== filterType) return false;
+                    return true;
+                })
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="py-10 px-4 text-center text-slate-400">
+                        <p class="text-sm font-medium">暫無符合條件的請假或補鐘紀錄</p>
+                        <p class="text-xs mt-1">請在左側表單選擇假期日子並提交登記</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(rec => {
+                const dateMeta = DATE_LOOKUP[rec.date];
+                const dateLabel = dateMeta ? `${dateMeta.label} (${dateMeta.weekday})` : rec.date;
+                const periodKey = rec.period || dateMeta?.period;
+                const periodObj = PERIOD_INFO[periodKey];
+
+                const isAL = rec.leaveType === 'AL';
+                const slotText = rec.timeSlot === 'FULL' ? '全日' : (rec.timeSlot === 'AM' ? '上午' : '下午');
+
+                let typeBadge = '';
+                if (isAL) {
+                    typeBadge = `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">年假 · ${slotText} (${rec.days}日)</span>`;
+                } else {
+                    const hrs = rec.otHours !== undefined ? rec.otHours : (Number(rec.days || 0) * 8);
+                    typeBadge = `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">補鐘 OT · ${hrs} 小時 (${slotText})</span>`;
+                }
+
+                const periodBadge = periodObj
+                    ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium border ${periodObj.badgeClass}">${periodObj.shortName}</span>`
+                    : '';
+
+                return `
+                    <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50 transition">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-slate-800 text-sm">${rec.staffName}</span>
+                                ${periodBadge}
+                                ${typeBadge}
+                            </div>
+                            <div class="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
+                                <span>${dateLabel}</span>
+                                ${rec.remark ? `<span class="text-slate-600 bg-slate-100 px-2 py-0.5 rounded">備註：${escapeHTML(rec.remark)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                            <button onclick="openEditModal('${rec.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-school-700 bg-school-50 hover:bg-school-100 transition">
+                                編輯
+                            </button>
+                            <button onclick="askDeleteRecord('${rec.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition">
+                                刪除
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. 後台假期日子設定管理（新增 / 刪除 / 重置）
+        // ==========================================
+        function openHolidayManagerModal(defaultPeriod) {
+            if (defaultPeriod && PERIOD_INFO[defaultPeriod]) {
+                currentManagerPeriod = defaultPeriod;
+            }
+            setManagerPeriod(currentManagerPeriod);
+            const modal = document.getElementById('holidayManagerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHolidayManagerModal() {
+            const modal = document.getElementById('holidayManagerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setManagerPeriod(period) {
+            currentManagerPeriod = period;
+            document.querySelectorAll('.manager-tab').forEach(btn => {
+                if (btn.dataset.period === period) {
+                    btn.className = 'manager-tab py-2 px-2 rounded-xl text-xs font-bold bg-school-800 text-white shadow-xs transition text-center';
+                } else {
+                    btn.className = 'manager-tab py-2 px-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition text-center';
+                }
+            });
+            renderManagerDatesList();
+        }
+
+        function renderManagerDatesList() {
+            const listEl = document.getElementById('managerDatesList');
+            const countEl = document.getElementById('managerPeriodCountText');
+            const dates = DATES_BY_PERIOD[currentManagerPeriod] || [];
+
+            countEl.textContent = `目前「${PERIOD_INFO[currentManagerPeriod]?.name || ''}」共有 ${dates.length} 個可請假日子`;
+
+            if (dates.length === 0) {
+                listEl.innerHTML = `<div class="col-span-2 py-8 text-center text-xs text-slate-400">暫無任何日期，請在上方選擇日期並點擊「新增日子」</div>`;
+                return;
+            }
+
+            listEl.innerHTML = dates.map(item => `
+                <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-2xs">
+                    <div>
+                        <div class="text-sm font-bold text-slate-800">${item.label}</div>
+                        <div class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <span>${item.weekday}</span>
+                            ${item.tag ? `<span class="px-1.5 py-0.2 rounded bg-rose-50 text-rose-600 border border-rose-200 text-[10px]">${escapeHTML(item.tag)}</span>` : ''}
+                        </div>
+                    </div>
+                    <button type="button" onclick="removeCustomHolidayDate('${item.date}')" title="刪除此日期" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        async function addCustomHolidayDate() {
+            const dateInput = document.getElementById('newHolidayDateInput');
+            const tagInput = document.getElementById('newHolidayTagInput');
+            const dateVal = dateInput.value;
+            const tagVal = tagInput.value.trim();
+
+            if (!dateVal) {
+                showToast('請先選擇要新增的日期', 'error');
+                return;
+            }
+
+            const existingPeriod = DATE_LOOKUP[dateVal]?.period;
+            if (existingPeriod) {
+                showToast(`此日期已存在於「${PERIOD_INFO[existingPeriod]?.name || existingPeriod}」清單中`, 'error');
+                return;
+            }
+
+            const list = customHolidayConfig[currentManagerPeriod] || [];
+            list.push({ date: dateVal, tag: tagVal });
+            customHolidayConfig[currentManagerPeriod] = list;
+
+            dateInput.value = '';
+            tagInput.value = '';
+            await persistHolidayConfig();
+            showToast(`已新增可請假日期：${dateVal}`);
+        }
+
+        async function removeCustomHolidayDate(dateStr) {
+            const list = customHolidayConfig[currentManagerPeriod] || [];
+            customHolidayConfig[currentManagerPeriod] = list.filter(item => item.date !== dateStr);
+            selectedDatesSet.delete(dateStr);
+            await persistHolidayConfig();
+            showToast(`已移除日期：${dateStr}`);
+        }
+
+        function confirmResetHolidayDates() {
+            const periodName = PERIOD_INFO[currentManagerPeriod]?.name || '此假期';
+            openConfirmDialog(
+                `還原「${periodName}」預設日期`,
+                `確定要將「${periodName}」的可請假日期還原為系統預設日曆嗎？`,
+                async () => {
+                    customHolidayConfig[currentManagerPeriod] = getDefaultDatesForPeriod(currentManagerPeriod);
+                    await persistHolidayConfig();
+                    showToast(`已還原「${periodName}」的預設日子`);
+                }
+            );
+        }
+
+        // ==========================================
+        // 7. 單筆紀錄編輯與刪除邏輯
+        // ==========================================
+        function toggleEditTypeUI(type) {
+            const alSec = document.getElementById('editAlSection');
+            const otSec = document.getElementById('editOtSection');
+            if (type === 'OT') {
+                alSec.classList.add('hidden');
+                otSec.classList.remove('hidden');
+            } else {
+                otSec.classList.add('hidden');
+                alSec.classList.remove('hidden');
+            }
+        }
+
+        function openEditModal(recordId) {
+            const rec = leaveRecords.find(r => r.id === recordId);
+            if (!rec) return;
+
+            document.getElementById('editRecordId').value = rec.id;
+            const dateMeta = DATE_LOOKUP[rec.date];
+            const dateText = dateMeta ? `${dateMeta.label} (${dateMeta.weekday})` : rec.date;
+            document.getElementById('editHeaderInfo').textContent = `${rec.staffName} ｜ ${dateText}`;
+
+            document.getElementById('editLeaveType').value = rec.leaveType || 'AL';
+            toggleEditTypeUI(rec.leaveType || 'AL');
+
+            if (rec.leaveType === 'OT') {
+                const hrs = rec.otHours !== undefined ? rec.otHours : (Number(rec.days || 0) * 8);
+                document.getElementById('editOtHours').value = hrs || 1;
+                document.getElementById('editOtTimeSlot').value = rec.timeSlot || 'AM';
+            } else {
+                document.getElementById('editTimeSlot').value = rec.timeSlot || 'FULL';
+            }
+
+            document.getElementById('editRemark').value = rec.remark || '';
+
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleEditSubmit(e) {
+            e.preventDefault();
+            const recordId = document.getElementById('editRecordId').value;
+            const leaveType = document.getElementById('editLeaveType').value;
+            const remark = document.getElementById('editRemark').value.trim();
+
+            let timeSlot = 'FULL';
+            let days = 0;
+            let otHours = 0;
+
+            if (leaveType === 'AL') {
+                timeSlot = document.getElementById('editTimeSlot').value;
+                days = timeSlot === 'FULL' ? 1 : 0.5;
+            } else {
+                otHours = parseFloat(document.getElementById('editOtHours').value);
+                if (isNaN(otHours) || otHours < 0.5 || Math.round(otHours * 2) !== otHours * 2) {
+                    showToast('補鐘 OT 時數必須以 0.5 小時為單位', 'error');
+                    return;
+                }
+                timeSlot = document.getElementById('editOtTimeSlot').value;
+            }
+
+            try {
+                if (!isCloudConnected || !db || !currentUser) {
+                    const idx = leaveRecords.findIndex(r => r.id === recordId);
+                    if (idx !== -1) {
+                        leaveRecords[idx] = {
+                            ...leaveRecords[idx],
+                            leaveType,
+                            timeSlot,
+                            days,
+                            otHours,
+                            remark
+                        };
+                        renderAll();
+                    }
+                    closeEditModal();
+                    showToast('已更新暫存紀錄（尚未連線雲端）', 'error');
+                } else {
+                    const docRef = doc(getLeaveCollectionRef(), recordId);
+                    await updateDoc(docRef, {
+                        leaveType,
+                        timeSlot,
+                        days,
+                        otHours,
+                        remark,
+                        updatedAt: new Date().toISOString(),
+                        updatedBy: currentUser.uid
+                    });
+                    closeEditModal();
+                    showToast('已更新並同步至雲端資料庫');
+                }
+            } catch (err) {
+                console.error('更新紀錄失敗:', err);
+                showToast('更新失敗，請稍後再試', 'error');
+            }
+        }
+
+        function askDeleteRecord(recordId) {
+            const rec = leaveRecords.find(r => r.id === recordId);
+            if (!rec) return;
+            const dateMeta = DATE_LOOKUP[rec.date];
+            const dateText = dateMeta ? dateMeta.label : rec.date;
+            openConfirmDialog(
+                '確認刪除此筆紀錄',
+                `確定要刪除「${rec.staffName}」於 ${dateText} 的請假／補鐘紀錄嗎？刪除後將無法復原。`,
+                async () => {
+                    await executeDeleteRecord(recordId);
+                }
+            );
+        }
+
+        function confirmDeleteFromModal() {
+            const recordId = document.getElementById('editRecordId').value;
+            closeEditModal();
+            if (recordId) {
+                askDeleteRecord(recordId);
+            }
+        }
+
+        async function executeDeleteRecord(recordId) {
+            try {
+                if (!isCloudConnected || !db || !currentUser) {
+                    leaveRecords = leaveRecords.filter(r => r.id !== recordId);
+                    renderAll();
+                    showToast('已從目前畫面移除該筆紀錄');
+                } else {
+                    await deleteDoc(doc(getLeaveCollectionRef(), recordId));
+                    showToast('已從雲端資料庫永久刪除該筆紀錄');
+                }
+            } catch (err) {
+                console.error('刪除紀錄失敗:', err);
+                showToast('刪除失敗，請稍後再試', 'error');
+            }
+        }
+
+        // ==========================================
+        // 8. 自訂確認視窗、Toast 通知與安全轉義工具
+        // ==========================================
+        let pendingConfirmCallback = null;
+
+        function openConfirmDialog(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirmOkBtn').addEventListener('click', async () => {
+            const cb = pendingConfirmCallback;
+            closeConfirmModal();
+            if (typeof cb === 'function') {
+                await cb();
+            }
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-700 text-white border-rose-800'
+                : 'bg-slate-900 text-white border-slate-700';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${bgClass}`;
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-300' : 'bg-emerald-400'}"></span>
+                <span>${escapeHTML(message)}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ==========================================
+        // 9. 匯出 Excel 相容 CSV 報表（含每人 14 天年假、連續 7 日假期達標情況與補鐘統計表）
+        // ==========================================
+        function exportToCSV() {
+            if (leaveRecords.length === 0) {
+                showToast('目前沒有可匯出的請假紀錄', 'error');
+                return;
+            }
+
+            // 第一部分：五名教師助理全年年假（14日額度）、連續7日假期達標狀態及補鐘 OT 彙總表
+            const summaryHeaders = [
+                '教師助理',
+                '全年年假總額度(日)',
+                '已放年假(日)',
+                '剩餘年假(日)',
+                '已放年假日期明細',
+                '連續不少於7日假期達標狀態',
+                '最長連續放假日數(含紅日/週日)',
+                '最長連假區間明細',
+                '累計補鐘OT(小時)'
+            ];
+            const summaryRows = STAFF_LIST.map(name => {
+                const personAll = leaveRecords.filter(r => r.staffName === name);
+                const alRecs = personAll.filter(r => r.leaveType === 'AL').sort((a, b) => a.date.localeCompare(b.date));
+                const usedAl = alRecs.reduce((s, r) => s + Number(r.days || 0), 0);
+                const remainAl = ANNUAL_LEAVE_QUOTA - usedAl;
+                const alDatesText = alRecs.map(r => {
+                    const slotText = r.timeSlot === 'AM' ? '(上午)' : (r.timeSlot === 'PM' ? '(下午)' : '');
+                    return `${r.date}${slotText}`;
+                }).join('、') || '無';
+
+                const streakStats = calculateConsecutiveLeaveStats(name);
+                const bestStreak = streakStats.maxStreak;
+                const streakStatusText = streakStats.hasMetRequirement ? '已達標 (≥7日)' : '未達標 (<7日)';
+                const maxStreakDaysVal = bestStreak ? bestStreak.totalDays : 0;
+                const maxStreakDetailText = bestStreak
+                    ? `${bestStreak.periodShortName} ${bestStreak.startDate} 至 ${bestStreak.endDate} (請假${bestStreak.leaveDaysCount}日+紅日/週日${bestStreak.redDaysCount}日)`
+                    : '無';
+
+                const totalOt = personAll
+                    .filter(r => r.leaveType === 'OT')
+                    .reduce((s, r) => s + (r.otHours !== undefined ? Number(r.otHours) : Number(r.days || 0) * 8), 0);
+
+                return [
+                    name,
+                    ANNUAL_LEAVE_QUOTA,
+                    usedAl,
+                    remainAl,
+                    alDatesText,
+                    streakStatusText,
+                    maxStreakDaysVal,
+                    maxStreakDetailText,
+                    totalOt
+                ];
+            });
+
+            // 第二部分：逐筆請假及補鐘明細表
+            const detailHeaders = ['日期', '星期', '假期時段', '教師助理', '類型', '參考時段', '年假(日)', '補鐘OT(小時)', '備註'];
+            const detailRows = leaveRecords
+                .slice()
+                .sort((a, b) => a.date.localeCompare(b.date) || a.staffName.localeCompare(b.staffName))
+                .map(rec => {
+                    const meta = DATE_LOOKUP[rec.date];
+                    const pKey = rec.period || meta?.period;
+                    const pName = PERIOD_INFO[pKey]?.name || '自訂假期';
+                    const slotText = rec.timeSlot === 'FULL' ? '全日' : (rec.timeSlot === 'AM' ? '上午' : '下午');
+                    const isAL = rec.leaveType === 'AL';
+                    const otHrs = isAL ? 0 : (rec.otHours !== undefined ? Number(rec.otHours) : Number(rec.days || 0) * 8);
+
+                    return [
+                        rec.date,
+                        meta ? meta.weekday : '',
+                        pName,
+                        rec.staffName,
+                        isAL ? '年假' : '補鐘 (OT)',
+                        slotText,
+                        isAL ? Number(rec.days || 0) : 0,
+                        otHrs,
+                        rec.remark || ''
+                    ];
+                });
+
+            const escapeCell = (cell) => `"${String(cell).replace(/"/g, '""')}"`;
+
+            const csvContent = '\uFEFF' + [
+                '【教師助理全年年假（14日額度）及補鐘 OT 統計總表】',
+                summaryHeaders.map(escapeCell).join(','),
+                ...summaryRows.map(r => r.map(escapeCell).join(',')),
+                '',
+                '【請假及補鐘逐筆明細表】',
+                detailHeaders.map(escapeCell).join(','),
+                ...detailRows.map(r => r.map(escapeCell).join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const todayStr = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.setAttribute('download', `教師助理年假及補鐘OT統計表_${todayStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('已成功匯出含 14 天年假統計與明細的 CSV 報表');
+        }
+
+        // 將全域事件函式掛載至 window 供 HTML onclick 呼叫
+        window.toggleLeaveTypeUI = toggleLeaveTypeUI;
+        window.setQuickOtHours = setQuickOtHours;
+        window.setFormPeriod = setFormPeriod;
+        window.setMatrixPeriod = setMatrixPeriod;
+        window.setStatsPeriod = setStatsPeriod;
+        window.toggleDateSelection = toggleDateSelection;
+        window.selectAllDatesInCurrentTab = selectAllDatesInCurrentTab;
+        window.clearAllDates = clearAllDates;
+        window.updateSelectedDateSummary = updateSelectedDateSummary;
+        window.handleFormSubmit = handleFormSubmit;
+        window.renderRecordsList = renderRecordsList;
+        window.toggleEditTypeUI = toggleEditTypeUI;
+        window.openEditModal = openEditModal;
+        window.closeEditModal = closeEditModal;
+        window.handleEditSubmit = handleEditSubmit;
+        window.askDeleteRecord = askDeleteRecord;
+        window.confirmDeleteFromModal = confirmDeleteFromModal;
+        window.closeConfirmModal = closeConfirmModal;
+        window.exportToCSV = exportToCSV;
+        window.openCloudBackupModal = openCloudBackupModal;
+        window.closeCloudBackupModal = closeCloudBackupModal;
+        window.forceSyncAllToCloud = forceSyncAllToCloud;
+        window.applyCustomFirebaseConfig = applyCustomFirebaseConfig;
+        window.exportStandaloneHtmlForGitHub = exportStandaloneHtmlForGitHub;
+        window.downloadJsonBackup = downloadJsonBackup;
+        window.handleJsonRestoreUpload = handleJsonRestoreUpload;
+        window.openHolidayManagerModal = openHolidayManagerModal;
+        window.closeHolidayManagerModal = closeHolidayManagerModal;
+        window.setManagerPeriod = setManagerPeriod;
+        window.addCustomHolidayDate = addCustomHolidayDate;
+        window.removeCustomHolidayDate = removeCustomHolidayDate;
+        window.confirmResetHolidayDates = confirmResetHolidayDates;
+
+        // 監聽年假時段切換以更新已選日子統計提示
+        document.querySelectorAll('input[name="timeSlot"]').forEach(radio => {
+            radio.addEventListener('change', updateSelectedDateSummary);
+        });
+
+        // 啟動應用程式
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
